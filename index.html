@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskPilot – AI-Powered Job Application Assistant</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Demo Prototype Notice Banner -->
+  <div class="demo-banner" id="demoBanner">
+    <div class="demo-banner-content">
+      <span class="demo-pill">Internship MVP Demo</span>
+      <span>Demonstration prototype for college students & fresh graduates. Uses sample job data & LocalStorage. No paid APIs or real payments required.</span>
+    </div>
+    <button type="button" class="demo-banner-close" onclick="document.getElementById('demoBanner').style.display='none'" title="Dismiss banner">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+
+  <div class="app-shell">
+
+    <!-- ======================================================================
+         Sidebar Navigation
+         ====================================================================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-icon">TP</div>
+        <div class="brand-text">
+          <h1>TaskPilot</h1>
+          <p>AI Career Assistant</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-category">Main Workspace</div>
+
+        <a href="#profile" class="nav-link active" data-view="profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Student Profile</span>
+        </a>
+
+        <a href="#jobs" class="nav-link" data-view="jobs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+          <span>Job Matching</span>
+          <span class="nav-badge" id="sidebarJobCount">8</span>
+        </a>
+
+        <a href="#resume" class="nav-link" data-view="resume">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          <span>AI Resume Assistant</span>
+        </a>
+
+        <a href="#tracker" class="nav-link" data-view="tracker">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          <span>Application Tracker</span>
+          <span class="nav-badge" id="sidebarTrackerCount">0</span>
+        </a>
+
+        <div class="nav-category" style="margin-top: 14px;">Membership</div>
+
+        <a href="#subscription" class="nav-link" data-view="subscription">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+            <line x1="1" y1="10" x2="23" y2="10"></line>
+          </svg>
+          <span>Subscription & Pricing</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="subscription-pill">
+          <div class="sub-plan-info">
+            <span class="label">Current Tier</span>
+            <span class="plan-name" id="sidebarCurrentPlan">FREE PLAN</span>
+          </div>
+          <button type="button" class="sub-upgrade-btn" onclick="navigateTo('subscription')">Upgrade</button>
+        </div>
+
+        <div class="user-mini-card">
+          <div class="user-avatar" id="sidebarAvatar">ST</div>
+          <div class="user-details">
+            <span class="user-name" id="sidebarUserName">Student User</span>
+            <span class="user-role" id="sidebarUserSub">Profile Incomplete</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         Main Layout Area
+         ====================================================================== -->
+    <div class="main-wrapper">
+      
+      <!-- Topbar Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-toggle" id="mobileMenuBtn" aria-label="Toggle Navigation">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          <div class="page-heading">
+            <h2 id="pageTitle">Student Profile</h2>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="btn btn-outline btn-sm" id="loadDemoProfileBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span>Load Demo Profile</span>
+          </button>
+          <span class="job-badge job-badge-stipend" id="topbarPlanPill">Plan: FREE</span>
+        </div>
+      </header>
+
+      <!-- Content Views Container -->
+      <main class="content-container">
+
+        <!-- ==================================================================
+             SECTION 1: STUDENT PROFILE
+             ================================================================== -->
+        <section id="view-profile" class="app-view active">
+          <div class="view-header">
+            <h3>Student Profile</h3>
+            <p>Enter your academic details, skills, and projects. TaskPilot uses this verified profile to match jobs and customize applications.</p>
+          </div>
+
+          <div class="profile-grid">
+            <!-- Left Column: Form Details -->
+            <div>
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span>Basic & Academic Information</span>
+                  </div>
+                  <span class="card-subtitle">Saved locally in browser</span>
+                </div>
+
+                <form id="profileForm" onsubmit="return false;">
+                  <div class="form-grid-2">
+                    <div class="form-group">
+                      <label class="form-label" for="profileName">Full Name <span class="required">*</span></label>
+                      <input type="text" id="profileName" class="form-input" placeholder="e.g. Rahul Verma" required>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label" for="profileEmail">Email Address <span class="required">*</span></label>
+                      <input type="email" id="profileEmail" class="form-input" placeholder="e.g. rahul.verma@college.edu" required>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-2">
+                    <div class="form-group">
+                      <label class="form-label" for="profilePhone">Phone Number</label>
+                      <input type="tel" id="profilePhone" class="form-input" placeholder="+91 98765 43210">
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label" for="profileGradYear">Graduation Year <span class="required">*</span></label>
+                      <select id="profileGradYear" class="form-select" required>
+                        <option value="">Select Year</option>
+                        <option value="2024">2024 (Recent Graduate)</option>
+                        <option value="2025">2025 (Final Year)</option>
+                        <option value="2026">2026 (Pre-Final Year)</option>
+                        <option value="2027">2027 (Undergraduate)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-2">
+                    <div class="form-group">
+                      <label class="form-label" for="profileEducation">Degree / Major <span class="required">*</span></label>
+                      <input type="text" id="profileEducation" class="form-input" placeholder="e.g. B.Tech in Computer Science" required>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label" for="profileCollege">College / University</label>
+                      <input type="text" id="profileCollege" class="form-input" placeholder="e.g. National Institute of Technology">
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="profileCgpa">CGPA / Percentage</label>
+                    <input type="text" id="profileCgpa" class="form-input" placeholder="e.g. 8.4 / 10 or 82%">
+                  </div>
+
+                  <!-- Skills Section -->
+                  <div class="form-group" style="margin-top: 24px;">
+                    <label class="form-label">Key Skills & Technologies <span class="required">*</span></label>
+                    <div class="skills-container" id="skillsContainer">
+                      <!-- Rendered skill badges -->
+                      <input type="text" id="skillInput" class="skill-input-inline" placeholder="Type a skill and press Enter...">
+                    </div>
+                    <div class="suggested-skills-bar">
+                      <span class="suggested-label">Quick add:</span>
+                      <button type="button" class="quick-add-tag" onclick="addSkillFromQuickTag('JavaScript')">+ JavaScript</button>
+                      <button type="button" class="quick-add-tag" onclick="addSkillFromQuickTag('Python')">+ Python</button>
+                      <button type="button" class="quick-add-tag" onclick="addSkillFromQuickTag('React')">+ React</button>
+                      <button type="button" class="quick-add-tag" onclick="addSkillFromQuickTag('HTML/CSS')">+ HTML/CSS</button>
+                      <button type="button" class="quick-add-tag" onclick="addSkillFromQuickTag('SQL')">+ SQL</button>
+                      <button type="button" class="quick-add-tag" onclick="addSkillFromQuickTag('Git')">+ Git</button>
+                      <button type="button" class="quick-add-tag" onclick="addSkillFromQuickTag('Figma')">+ Figma</button>
+                      <button type="button" class="quick-add-tag" onclick="addSkillFromQuickTag('Excel')">+ Excel</button>
+                    </div>
+                    <div class="form-hint">Add programming languages, tools, frameworks or core subjects. Press Enter or comma to add.</div>
+                  </div>
+
+                  <div class="profile-actions">
+                    <button type="button" class="btn btn-outline" id="clearProfileBtn">Clear All</button>
+                    <button type="button" class="btn btn-teal" id="saveProfileBtn">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                      <span>Save Profile Locally</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Projects Section -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                      <span>Student Projects & Practical Work</span>
+                    </div>
+                    <span class="card-subtitle">Highlight academic, capstone, or personal portfolio projects</span>
+                  </div>
+                  <button type="button" class="btn btn-outline-teal btn-sm" id="openAddProjectModalBtn">
+                    <span>+ Add Project</span>
+                  </button>
+                </div>
+
+                <div id="projectsListContainer">
+                  <!-- Rendered dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Resume Upload & Snapshot -->
+            <div>
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    <span>Resume Upload</span>
+                  </div>
+                </div>
+
+                <div class="upload-dropzone" id="resumeDropzone">
+                  <input type="file" id="resumeFileInput" accept=".pdf,.docx,.doc,.txt" style="display: none;">
+                  <div class="upload-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                  </div>
+                  <p class="upload-text">Drag & drop your resume file</p>
+                  <p class="upload-subtext">Supports PDF, DOCX or TXT (Max 5MB)</p>
+                  <button type="button" class="btn btn-outline btn-sm" style="margin-top: 12px;" onclick="document.getElementById('resumeFileInput').click();">Browse Files</button>
+                </div>
+
+                <div id="resumeStatusArea" style="display: none;">
+                  <div class="file-status-card">
+                    <div class="file-info">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                      <div>
+                        <div class="file-name" id="uploadedFileName">resume.pdf</div>
+                        <div class="file-meta" id="uploadedFileMeta">Uploaded just now</div>
+                      </div>
+                    </div>
+                    <button type="button" class="btn-danger-outline btn-sm" id="removeResumeBtn">Remove</button>
+                  </div>
+                </div>
+
+                <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light);">
+                  <div style="font-size: 0.78rem; font-weight: 600; color: var(--navy-800); margin-bottom: 6px;">How TaskPilot uses your profile:</div>
+                  <ul style="font-size: 0.74rem; color: var(--text-muted); padding-left: 18px; line-height: 1.5;">
+                    <li>Computes exact match percentages against internships and entry-level positions.</li>
+                    <li>Synthesizes customized cover letters and summaries strictly from your verified details.</li>
+                    <li>Never fabricates fake experience or nonexistent certifications.</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Profile Readiness Quick Check -->
+              <div class="card">
+                <div class="card-title" style="margin-bottom: 12px;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                  <span>Profile Strength</span>
+                </div>
+                <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px;">
+                  <span style="font-size: 0.78rem; color: var(--text-muted);">Completeness Score</span>
+                  <span id="profileScoreText" style="font-size: 0.9rem; font-weight: 700; color: var(--teal-600);">0%</span>
+                </div>
+                <div class="match-bar-track">
+                  <div class="match-bar-fill" id="profileScoreBar" style="width: 0%; background: var(--teal-500);"></div>
+                </div>
+                <div id="profileReadinessTips" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 10px;">
+                  Fill in your academic details and add at least 3 skills to unlock accurate job matching.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             SECTION 2: JOB MATCHING
+             ================================================================== -->
+        <section id="view-jobs" class="app-view">
+          <div class="view-header">
+            <h3>Job Matching & Eligibility</h3>
+            <p>Explore curated internships and entry-level roles. TaskPilot compares requirements against your profile in real-time to compute match suitability.</p>
+          </div>
+
+          <!-- Filter & Search Toolbar -->
+          <div class="jobs-filter-bar">
+            <div class="search-box">
+              <span class="search-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              </span>
+              <input type="text" id="jobSearchInput" placeholder="Search by role, company or skill...">
+            </div>
+
+            <div class="filter-group">
+              <select id="filterWorkMode" class="filter-select">
+                <option value="ALL">All Work Modes</option>
+                <option value="Remote">Remote</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="On-site">On-site</option>
+              </select>
+
+              <select id="filterRoleType" class="filter-select">
+                <option value="ALL">All Role Types</option>
+                <option value="Internship">Internship</option>
+                <option value="Entry-Level">Entry-Level</option>
+              </select>
+
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; cursor: pointer; color: var(--navy-800); font-weight: 500;">
+                <input type="checkbox" id="filterSavedOnly">
+                <span>Saved Jobs Only</span>
+              </label>
+
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; cursor: pointer; color: var(--navy-800); font-weight: 500;">
+                <input type="checkbox" id="filterHighMatchOnly">
+                <span>High Match (≥60%)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Demonstration Data Notice -->
+          <div style="background: #ffffff; border: 1px solid var(--border-light); border-left: 4px solid var(--teal-600); border-radius: var(--radius-md); padding: 10px 16px; margin-bottom: 20px; font-size: 0.78rem; color: var(--navy-700); display: flex; align-items: center; justify-content: space-between;">
+            <div>
+              <strong>Demonstration Opportunities:</strong> All job postings displayed below are curated sample listings for internship prototype demonstration.
+            </div>
+            <span class="demo-pill" style="background: var(--bg-subtle); color: var(--navy-800);">Sample Data</span>
+          </div>
+
+          <!-- Jobs Container -->
+          <div class="jobs-grid" id="jobsGridContainer">
+            <!-- Rendered dynamically -->
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             SECTION 3: AI RESUME ASSISTANT
+             ================================================================== -->
+        <section id="view-resume" class="app-view">
+          <div class="view-header">
+            <h3>AI Resume & Application Assistant</h3>
+            <p>Generate a customized resume summary and cover letter tailored to any selected position, grounded strictly in your verified profile data.</p>
+          </div>
+
+          <div class="resume-assistant-layout">
+            <!-- Left Side: Config & Alignment Panel -->
+            <div class="config-panel">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+                    <span>1. Target Opportunity</span>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="resumeTargetJobSelect">Select Job Opportunity <span class="required">*</span></label>
+                  <select id="resumeTargetJobSelect" class="form-select">
+                    <!-- Populated dynamically -->
+                  </select>
+                </div>
+
+                <div id="targetJobSnapshot" style="background: var(--bg-page); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 12px; margin-top: 10px;">
+                  <div style="font-size: 0.85rem; font-weight: 700; color: var(--navy-900);" id="snapshotJobTitle">Select a job</div>
+                  <div style="font-size: 0.78rem; color: var(--navy-600);" id="snapshotJobCompany">Company info</div>
+                  <div style="margin-top: 8px; font-size: 0.74rem;" id="snapshotJobMatchPill"></div>
+                </div>
+
+                <button type="button" class="btn btn-teal" id="generateResumeContentBtn" style="width: 100%; margin-top: 16px;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
+                  <span>Synthesize Application</span>
+                </button>
+              </div>
+
+              <!-- Strict Anti-Hallucination Guarantee Notice -->
+              <div class="guarantee-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                <div>
+                  <h4>Strict Honesty Guarantee</h4>
+                  <p>TaskPilot generates summaries and letters referencing <strong>only</strong> the verified skills, projects, and graduation details found in your profile. We never invent fake companies, metrics, or years of experience.</p>
+                </div>
+              </div>
+
+              <!-- Relevant Skills & Projects Mapping -->
+              <div class="card">
+                <div class="card-title" style="margin-bottom: 12px;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Profile Grounding Details</span>
+                </div>
+                
+                <div style="font-size: 0.78rem; font-weight: 600; color: var(--navy-800); margin-bottom: 4px;">Verified Matching Skills:</div>
+                <div id="resumeMatchedSkillsList" class="skills-pill-group" style="margin-bottom: 12px;">
+                  <span class="skill-match-tag skill-matched">Save profile first</span>
+                </div>
+
+                <div style="font-size: 0.78rem; font-weight: 600; color: var(--navy-800); margin-bottom: 4px;">Referenced Projects:</div>
+                <div id="resumeReferencedProjectsList" style="font-size: 0.76rem; color: var(--navy-700);">
+                  No projects added yet.
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side: Generated Resume Summary & Cover Letter -->
+            <div class="generator-output-stack">
+              <!-- Output A: Custom Resume Summary -->
+              <div class="output-box">
+                <div class="output-header">
+                  <div class="output-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    <span>Tailored Resume Professional Summary</span>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" id="copySummaryBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span id="copySummaryText">Copy Summary</span>
+                  </button>
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px;">Place this 3–4 sentence hook at the top of your resume to catch recruiter attention.</p>
+                <textarea id="generatedResumeSummary" class="generated-text-content" rows="4" placeholder="Your tailored resume summary will appear here after clicking 'Synthesize Application'...">Select a target job and click 'Synthesize Application' to generate an ATS-optimized professional summary based on your actual profile.</textarea>
+              </div>
+
+              <!-- Output B: Custom Cover Letter -->
+              <div class="output-box">
+                <div class="output-header">
+                  <div class="output-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    <span>Customized Cover Letter</span>
+                  </div>
+                  <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-outline btn-sm" id="copyCoverLetterBtn">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                      <span id="copyCoverLetterText">Copy Letter</span>
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" id="downloadPackageBtn">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                      <span>Download .TXT</span>
+                    </button>
+                  </div>
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px;">A well-structured, professional letter citing your real projects and graduation year.</p>
+                <textarea id="generatedCoverLetter" class="generated-text-content" rows="12" placeholder="Your tailored cover letter will appear here..."></textarea>
+              </div>
+
+              <!-- Direct CTA: Add to Tracker -->
+              <div style="background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                <div>
+                  <span style="font-size: 0.86rem; font-weight: 700; color: var(--navy-900);">Ready to submit your application?</span>
+                  <div style="font-size: 0.76rem; color: var(--text-muted);">Log this application in your tracker to monitor status and interview rounds.</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="trackFromResumeBtn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                  <span>Add to Application Tracker</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             SECTION 4: APPLICATION TRACKER
+             ================================================================== -->
+        <section id="view-tracker" class="app-view">
+          <div class="view-header">
+            <h3>Application Tracker</h3>
+            <p>Organize, update, and manage all your internship and job applications in one central dashboard.</p>
+          </div>
+
+          <!-- KPI Stats Summary Row -->
+          <div class="tracker-stats-grid">
+            <div class="stat-card">
+              <div class="stat-info">
+                <div class="stat-label">Total Applied</div>
+                <div class="stat-value" id="statTotalCount">0</div>
+              </div>
+              <div class="stat-icon-wrap" style="background: #eff6ff; color: #1d4ed8;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-info">
+                <div class="stat-label">Shortlisted</div>
+                <div class="stat-value" id="statShortlistedCount" style="color: #047857;">0</div>
+              </div>
+              <div class="stat-icon-wrap" style="background: #ecfdf5; color: #047857;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-info">
+                <div class="stat-label">Pending Review</div>
+                <div class="stat-value" id="statPendingCount" style="color: #b45309;">0</div>
+              </div>
+              <div class="stat-icon-wrap" style="background: #fffbeb; color: #b45309;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-info">
+                <div class="stat-label">Rejected</div>
+                <div class="stat-value" id="statRejectedCount" style="color: #be123c;">0</div>
+              </div>
+              <div class="stat-icon-wrap" style="background: #fff1f2; color: #be123c;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tracker Filter & Action Toolbar -->
+          <div class="tracker-toolbar">
+            <div class="status-tabs" id="trackerStatusTabs">
+              <button type="button" class="status-tab active" data-filter="ALL">All Applications (<span id="tabCountAll">0</span>)</button>
+              <button type="button" class="status-tab" data-filter="Applied">Applied (<span id="tabCountApplied">0</span>)</button>
+              <button type="button" class="status-tab" data-filter="Pending">Pending (<span id="tabCountPending">0</span>)</button>
+              <button type="button" class="status-tab" data-filter="Shortlisted">Shortlisted (<span id="tabCountShortlisted">0</span>)</button>
+              <button type="button" class="status-tab" data-filter="Rejected">Rejected (<span id="tabCountRejected">0</span>)</button>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div class="search-box" style="min-width: 200px;">
+                <span class="search-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+                <input type="text" id="trackerSearchInput" placeholder="Filter by company/role...">
+              </div>
+
+              <button type="button" class="btn btn-teal btn-sm" id="openAddAppModalBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Add Application</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Applications Table -->
+          <div class="tracker-table-wrap">
+            <table class="tracker-table">
+              <thead>
+                <tr>
+                  <th>Company & Role</th>
+                  <th>Location & Mode</th>
+                  <th>Date Applied</th>
+                  <th>Status</th>
+                  <th>Notes</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="trackerTableBody">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div id="trackerEmptyState" class="empty-state" style="display: none;">
+            <div class="empty-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+            </div>
+            <h4>No applications tracked yet</h4>
+            <p>Browse matched jobs to track them with one click, or add your off-campus applications manually.</p>
+            <div style="display: flex; justify-content: center; gap: 10px;">
+              <button type="button" class="btn btn-teal btn-sm" onclick="navigateTo('jobs')">Browse Matched Jobs</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="openAddApplicationModal()">+ Add Manually</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             SECTION 5: SUBSCRIPTION & PRICING
+             ================================================================== -->
+        <section id="view-subscription" class="app-view">
+          <div class="pricing-header">
+            <h3>Simple, Student-Friendly Plans</h3>
+            <p>Affordable tiers engineered for college students and freshers seeking their first internship or graduate placement.</p>
+          </div>
+
+          <div class="pricing-grid">
+            <!-- FREE PLAN -->
+            <div class="pricing-card" id="planCard-free">
+              <div id="currentBadge-free" class="current-plan-badge" style="display: none;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>CURRENT ACTIVE PLAN</span>
+              </div>
+              <div class="plan-title">FREE</div>
+              <div class="plan-desc">Essential tools for students getting started with their internship search.</div>
+              <div class="plan-price-block">
+                <span class="plan-price">₹0</span>
+                <span class="plan-period">/ month</span>
+              </div>
+
+              <ul class="plan-features-list">
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Basic job matching</span>
+                </li>
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Limited resume customisation (1 per day)</span>
+                </li>
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Application tracking</span>
+                </li>
+                <li class="plan-feature-item" style="color: var(--text-light);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  <span>Advanced eligibility insights</span>
+                </li>
+                <li class="plan-feature-item" style="color: var(--text-light);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  <span>Interview prep questions</span>
+                </li>
+              </ul>
+
+              <button type="button" class="pricing-btn btn-outline" id="btnPlan-free" onclick="promptActivatePlan('free')">
+                Activate Free Plan
+              </button>
+            </div>
+
+            <!-- PRO PLAN -->
+            <div class="pricing-card popular" id="planCard-pro">
+              <span class="popular-badge">Most Popular</span>
+              <div id="currentBadge-pro" class="current-plan-badge" style="display: none;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>CURRENT ACTIVE PLAN</span>
+              </div>
+              <div class="plan-title">PRO</div>
+              <div class="plan-desc">Accelerate your applications with advanced matching and unlimited tailored summaries.</div>
+              <div class="plan-price-block">
+                <span class="plan-price">₹199</span>
+                <span class="plan-period">/ month</span>
+              </div>
+
+              <ul class="plan-features-list">
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Advanced job matching</span>
+                </li>
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Job-specific resume generation</span>
+                </li>
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Customised cover letters</span>
+                </li>
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Eligibility analysis</span>
+                </li>
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Application insights</span>
+                </li>
+              </ul>
+
+              <button type="button" class="pricing-btn btn-teal" id="btnPlan-pro" onclick="promptActivatePlan('pro')">
+                Upgrade to Pro
+              </button>
+            </div>
+
+            <!-- PREMIUM PLAN -->
+            <div class="pricing-card" id="planCard-premium">
+              <div id="currentBadge-premium" class="current-plan-badge" style="display: none;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>CURRENT ACTIVE PLAN</span>
+              </div>
+              <div class="plan-title">PREMIUM</div>
+              <div class="plan-desc">End-to-end career assistance with customized mock interview prep and priority tools.</div>
+              <div class="plan-price-block">
+                <span class="plan-price">₹399</span>
+                <span class="plan-period">/ month</span>
+              </div>
+
+              <ul class="plan-features-list">
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Everything in Pro</span>
+                </li>
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Interview preparation</span>
+                </li>
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Advanced career insights</span>
+                </li>
+                <li class="plan-feature-item">
+                  <svg class="feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Priority application assistance</span>
+                </li>
+              </ul>
+
+              <button type="button" class="pricing-btn btn-primary" id="btnPlan-premium" onclick="promptActivatePlan('premium')">
+                Get Premium
+              </button>
+            </div>
+          </div>
+
+          <!-- Prototype Simulation Disclaimer Box -->
+          <div style="margin-top: 32px; background: #ffffff; border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 20px 24px; text-align: center;">
+            <div style="font-weight: 700; color: var(--navy-900); font-size: 0.95rem;">Simulation Environment Notice</div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); max-width: 720px; margin: 6px auto 0;">
+              Subscription selection is stored locally in your browser's LocalStorage. This is a frontend internship MVP prototype; no payment gateway, bank account, or credit card details are ever required or processed.
+            </p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODALS
+       ====================================================================== -->
+
+  <!-- Modal: Add / Edit Project -->
+  <div class="modal-backdrop" id="projectModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="projectModalTitle">Add Student Project</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('projectModal')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="projectForm" onsubmit="return false;">
+          <input type="hidden" id="projectEditId">
+          <div class="form-group">
+            <label class="form-label" for="projectTitleInput">Project Title <span class="required">*</span></label>
+            <input type="text" id="projectTitleInput" class="form-input" placeholder="e.g. Campus Event Reservation Portal" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="projectTechInput">Technologies & Tools Used <span class="required">*</span></label>
+            <input type="text" id="projectTechInput" class="form-input" placeholder="e.g. JavaScript, HTML5, CSS3, LocalStorage" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="projectDescInput">Description & Key Contributions <span class="required">*</span></label>
+            <textarea id="projectDescInput" class="form-textarea" rows="4" placeholder="Briefly explain what you built, problem solved, or features implemented..." required></textarea>
+            <div class="form-hint">Focus on verifiable details. TaskPilot will cite this project in job-specific cover letters.</div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('projectModal')">Cancel</button>
+        <button type="button" class="btn btn-teal btn-sm" id="saveProjectBtn">Save Project</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Job Details -->
+  <div class="modal-backdrop" id="jobDetailModal">
+    <div class="modal-box" style="max-width: 660px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="company-logo" id="detailModalLogo">NC</div>
+          <div>
+            <h3 id="detailModalTitle" style="font-size: 1.1rem;">Role Title</h3>
+            <div id="detailModalCompany" style="font-size: 0.8rem; color: var(--navy-600);">Company Name</div>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeModal('jobDetailModal')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="job-tags-row" id="detailModalTags">
+          <!-- Tags -->
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--navy-900); margin-bottom: 6px;">Role Overview</h4>
+          <p id="detailModalDesc" style="font-size: 0.82rem; color: var(--navy-700); line-height: 1.5;"></p>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--navy-900); margin-bottom: 6px;">Key Responsibilities</h4>
+          <ul id="detailModalResponsibilities" style="font-size: 0.8rem; color: var(--navy-700); padding-left: 20px; line-height: 1.5;"></ul>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--navy-900); margin-bottom: 6px;">Required Skills & Qualifications</h4>
+          <div id="detailModalSkills" class="skills-pill-group" style="margin-bottom: 8px;"></div>
+          <ul id="detailModalQualifications" style="font-size: 0.8rem; color: var(--navy-700); padding-left: 20px; line-height: 1.5;"></ul>
+        </div>
+
+        <div id="detailModalMatchAssessment" class="match-assessment-box">
+          <!-- Dynamic live match assessment for this job -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('jobDetailModal')">Close</button>
+        <button type="button" class="btn btn-outline-teal btn-sm" id="detailModalCustomizeBtn">
+          <span>Customize Resume</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="detailModalTrackBtn">
+          <span>Add to Tracker</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Manual Application -->
+  <div class="modal-backdrop" id="applicationModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="appModalTitle">Add Application to Tracker</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('applicationModal')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="appForm" onsubmit="return false;">
+          <input type="hidden" id="appEditId">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="appCompanyInput">Company Name <span class="required">*</span></label>
+              <input type="text" id="appCompanyInput" class="form-input" placeholder="e.g. Infosys" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="appRoleInput">Role / Position <span class="required">*</span></label>
+              <input type="text" id="appRoleInput" class="form-input" placeholder="e.g. Systems Engineer Trainee" required>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="appLocationInput">Location</label>
+              <input type="text" id="appLocationInput" class="form-input" placeholder="e.g. Bengaluru">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="appWorkModeSelect">Work Mode</label>
+              <select id="appWorkModeSelect" class="form-select">
+                <option value="Remote">Remote</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="On-site" selected>On-site</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="appDateInput">Application Date <span class="required">*</span></label>
+              <input type="date" id="appDateInput" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="appStatusSelect">Current Status <span class="required">*</span></label>
+              <select id="appStatusSelect" class="form-select" required>
+                <option value="Applied">Applied</option>
+                <option value="Pending">Pending</option>
+                <option value="Shortlisted">Shortlisted</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="appNotesInput">Notes & Interview Details</label>
+            <textarea id="appNotesInput" class="form-textarea" rows="3" placeholder="e.g. Applied on career portal; scheduled for technical screening on Friday."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('applicationModal')">Cancel</button>
+        <button type="button" class="btn btn-teal btn-sm" id="saveApplicationBtn">Save Application</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Plan Activation Confirmation -->
+  <div class="modal-backdrop" id="planModal">
+    <div class="modal-box" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 id="planModalTitle">Confirm Plan Activation</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('planModal')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="text-align: center; padding: 10px 0;">
+          <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--teal-50); color: var(--teal-600); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </div>
+          <h4 id="planModalPlanName" style="font-size: 1.15rem; font-weight: 700; color: var(--navy-900);">Activate Pro Plan</h4>
+          <p id="planModalPrice" style="font-size: 0.95rem; font-weight: 600; color: var(--teal-700); margin-top: 4px;">₹199 / month</p>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 12px; line-height: 1.5;">
+            Prototype simulation: No payment details or credit card required. Activating will instantly update your tier in LocalStorage.
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('planModal')">Cancel</button>
+        <button type="button" class="btn btn-teal btn-sm" id="confirmPlanActivationBtn">Confirm & Activate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/jobs.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
