@@ -1,0 +1,27 @@
+{
+  "name": "taskpilot-ai",
+  "version": "1.0.0",
+  "description": "TaskPilot AI - Job Application Assistant & Subscription Platform with Express and Supabase PostgreSQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:verify": "node src/scripts/verifyDb.js"
+  },
+  "keywords": [
+    "taskpilot",
+    "express",
+    "postgresql",
+    "supabase",
+    "job-tracker"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "multer": "^2.5.0",
+    "pg": "^8.13.3"
+  }
+}
