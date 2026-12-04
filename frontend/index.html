@@ -9,7 +9,7 @@
 <body>
 
   <!-- Demo Prototype Notice Banner -->
-  <div class="demo-banner" id="demoBanner">
+  <div class="demo-banner app-hidden" id="demoBanner">
     <div class="demo-banner-content">
       <span class="demo-pill">TaskPilot AI</span>
       <span>Student career workspace powered by Supabase Auth &amp; PostgreSQL. Sign in to sync your profile, projects, saved jobs, and applications.</span>
@@ -19,7 +19,7 @@
     </button>
   </div>
 
-  <div class="app-shell">
+  <div class="app-shell app-hidden">
 
     <!-- ======================================================================
          Sidebar Navigation
@@ -991,13 +991,6 @@
 
       <!-- Right Form Card Panel -->
       <div class="auth-form-panel">
-        <div class="auth-form-topbar">
-          <button type="button" class="auth-back-link" id="authBackToDashboardBtn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-            <span>Back to Dashboard</span>
-          </button>
-        </div>
-
         <div class="auth-tabs" id="authModeTabs" role="tablist" aria-label="Authentication Mode">
           <button type="button" class="auth-tab active" data-auth-mode="login" role="tab" aria-selected="true">Log In</button>
           <button type="button" class="auth-tab" data-auth-mode="signup" role="tab" aria-selected="false">Sign Up</button>

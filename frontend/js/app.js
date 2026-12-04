@@ -31,8 +31,10 @@
     lastWorkspaceView: "profile",
     isAuthenticated: false,
     authMode: "login",
+    pendingAuthAlert: null,
     jobs: [],
     plans: [],
+    catalogsLoaded: false,
     loading: {
       jobs: false,
       workspace: false
@@ -83,45 +85,70 @@
     setupSubscription();
     setupModalHandlers();
 
-    // Check URL hash for direct deep links
-    handleHashChange();
+    // Capture requested hash before enforcing auth routing
+    const initialHash = window.location.hash.replace("#", "").trim();
+    const workspaceViews = ["profile", "jobs", "resume", "tracker", "subscription"];
+    const hasToken = Boolean(API.getAccessToken());
+
+    if (hasToken && workspaceViews.includes(initialHash)) {
+      state.lastWorkspaceView = initialHash;
+    } else if (!hasToken && initialHash === "subscription") {
+      state.lastWorkspaceView = "subscription";
+    }
+
     window.addEventListener("hashchange", handleHashChange);
 
-    // Load public catalogs and authenticated workspace (if token exists in sessionStorage)
     syncAuthUI();
     syncProfileUI();
     renderTracker();
     renderSubscriptionUI();
 
-    await loadPublicCatalogs();
-    if (API.getAccessToken()) {
+    if (hasToken) {
       await loadAuthenticatedWorkspace();
+    } else {
+      const authStartView = initialHash === "signup" ? "signup" : "login";
+      navigateTo(authStartView, initialHash !== "login" && initialHash !== "signup");
     }
   });
 
   // ============================================================================
   // BACKEND HYDRATION & SESSION HELPERS
   // ============================================================================
+  let publicCatalogsPromise = null;
+
   async function loadPublicCatalogs() {
+    if (state.catalogsLoaded) {
+      return;
+    }
+    if (publicCatalogsPromise) {
+      return publicCatalogsPromise;
+    }
+
     state.loading.jobs = true;
     renderJobs();
 
-    try {
-      const [jobsRes, plansRes] = await Promise.all([
-        API.getJobs(),
-        API.getSubscriptionPlans()
-      ]);
-      state.jobs = Array.isArray(jobsRes && jobsRes.jobs) ? jobsRes.jobs : [];
-      state.plans = Array.isArray(plansRes && plansRes.plans) ? plansRes.plans : [];
-    } catch (err) {
-      showToast(err.message || "Unable to load jobs catalog from server.", "error");
-    } finally {
-      state.loading.jobs = false;
-      renderJobs();
-      populateResumeJobDropdown();
-      renderResumeGenerator();
-      renderSubscriptionUI();
-    }
+    publicCatalogsPromise = (async () => {
+      try {
+        const [jobsRes, plansRes] = await Promise.all([
+          API.getJobs(),
+          API.getSubscriptionPlans()
+        ]);
+        state.jobs = Array.isArray(jobsRes && jobsRes.jobs) ? jobsRes.jobs : [];
+        state.plans = Array.isArray(plansRes && plansRes.plans) ? plansRes.plans : [];
+        state.catalogsLoaded = true;
+      } catch (err) {
+        showToast(err.message || "Unable to load jobs catalog from server.", "error");
+      } finally {
+        state.loading.jobs = false;
+        publicCatalogsPromise = null;
+        renderJobs();
+        populateResumeJobDropdown();
+        renderResumeGenerator();
+        renderSubscriptionUI();
+      }
+    })();
+
+    return publicCatalogsPromise;
   }
 
   async function loadAuthenticatedWorkspace() {
@@ -160,6 +187,8 @@
           updatedAt: subRes.subscription.updatedAt || null
         };
       }
+
+      await loadPublicCatalogs();
     } catch (err) {
       if (err.status !== 401) {
         showToast(err.message || "Failed to load your workspace data.", "error");
@@ -174,8 +203,19 @@
       renderResumeGenerator();
       renderTracker();
       renderSubscriptionUI();
-      if (state.isAuthenticated && (state.currentView === "login" || state.currentView === "signup")) {
-        navigateTo(state.lastWorkspaceView || "profile");
+      if (state.isAuthenticated) {
+        const currentHash = window.location.hash.replace("#", "").trim();
+        const isAuthView = state.currentView === "login" || state.currentView === "signup";
+        const isAuthHash = currentHash === "login" || currentHash === "signup";
+        const targetView = isAuthView
+          ? state.lastWorkspaceView || "profile"
+          : isAuthHash
+          ? "profile"
+          : state.lastWorkspaceView || "profile";
+        navigateTo(targetView, isAuthView || isAuthHash);
+      } else {
+        state.lastWorkspaceView = "profile";
+        navigateTo("login", true);
       }
     }
   }
@@ -225,7 +265,6 @@
     const openLoginBtn = document.getElementById("openLoginPageBtn");
     const openSignupBtn = document.getElementById("openSignupPageBtn");
     const logoutBtn = document.getElementById("logoutBtn");
-    const backBtn = document.getElementById("authBackToDashboardBtn");
     const tabsContainer = document.getElementById("authModeTabs");
     const switchLinkBtn = document.getElementById("authSwitchLinkBtn");
     const togglePwdBtn = document.getElementById("toggleAuthPasswordBtn");
@@ -243,24 +282,24 @@
       logoutBtn.addEventListener("click", handleLogout);
     }
 
-    if (backBtn) {
-      backBtn.addEventListener("click", () => {
-        navigateTo(state.lastWorkspaceView || "profile");
-      });
-    }
-
     if (tabsContainer) {
       tabsContainer.addEventListener("click", (e) => {
         const tab = e.target.closest(".auth-tab");
         if (!tab) return;
         const mode = tab.getAttribute("data-auth-mode");
-        if (mode) navigateTo(mode);
+        if (mode) {
+          state.pendingAuthAlert = null;
+          clearAuthAlert();
+          navigateTo(mode);
+        }
       });
     }
 
     if (switchLinkBtn) {
       switchLinkBtn.addEventListener("click", () => {
         const nextMode = state.authMode === "login" ? "signup" : "login";
+        state.pendingAuthAlert = null;
+        clearAuthAlert();
         navigateTo(nextMode);
       });
     }
@@ -393,7 +432,11 @@
     }
 
     resetAuthPasswordVisibility();
-    clearAuthAlert();
+    if (state.pendingAuthAlert) {
+      showAuthAlert(state.pendingAuthAlert.message, state.pendingAuthAlert.type);
+    } else {
+      clearAuthAlert();
+    }
   }
 
   function showAuthAlert(message, type = "error") {
@@ -413,10 +456,10 @@
 
   function openAuthPage(mode = "login", infoMessage = "") {
     const targetMode = mode === "signup" ? "signup" : "login";
+    state.pendingAuthAlert = infoMessage
+      ? { message: infoMessage, type: "info" }
+      : null;
     navigateTo(targetMode);
-    if (infoMessage) {
-      showAuthAlert(infoMessage, "info");
-    }
     const emailInput = document.getElementById("authEmailInput");
     const fullNameInput = document.getElementById("authFullNameInput");
     if (targetMode === "signup" && fullNameInput && !(emailInput && emailInput.value)) {
@@ -429,6 +472,7 @@
   window.openAuthModal = openAuthPage;
 
   async function handleAuthSubmit() {
+    state.pendingAuthAlert = null;
     clearAuthAlert();
 
     const submitBtn = document.getElementById("authSubmitBtn");
@@ -472,16 +516,17 @@
         if (res && res.session && res.session.accessToken) {
           API.setAccessToken(res.session.accessToken);
           await loadAuthenticatedWorkspace();
-          navigateTo(state.lastWorkspaceView || "profile");
-          showToast("Account created and signed in!", "success");
+          if (state.isAuthenticated) {
+            showToast("Account created and signed in!", "success");
+          }
         } else {
           emailInput.value = email;
-          navigateTo("login");
-          showAuthAlert(
-            "Account created! Please check your email to confirm your address before logging in.",
-            "info"
-          );
-          showToast("Account created. Confirm your email to log in.", "success");
+          state.pendingAuthAlert = {
+            message: "Account created! Please check your email to verify your account.",
+            type: "info"
+          };
+          navigateTo("login", true);
+          showToast("Account created. Verify your email to log in.", "success");
         }
       } catch (err) {
         showAuthAlert(err.message || "Signup failed.", "error");
@@ -501,8 +546,9 @@
 
         API.setAccessToken(res.session.accessToken);
         await loadAuthenticatedWorkspace();
-        navigateTo(state.lastWorkspaceView || "profile");
-        showToast(`Welcome back, ${state.profile.fullName || email}!`, "success");
+        if (state.isAuthenticated) {
+          showToast(`Welcome back, ${state.profile.fullName || email}!`, "success");
+        }
       } catch (err) {
         showAuthAlert(err.message || "Invalid email or password.", "error");
       } finally {
@@ -521,6 +567,7 @@
     } finally {
       API.clearAccessToken();
       resetAuthenticatedState();
+      state.lastWorkspaceView = "profile";
       setButtonLoading(logoutBtn, false);
       syncAuthUI();
       syncProfileUI();
@@ -529,6 +576,7 @@
       renderResumeGenerator();
       renderTracker();
       renderSubscriptionUI();
+      navigateTo("login", true);
       showToast("Logged out successfully.", "info");
     }
   }
@@ -571,9 +619,15 @@
   function handleHashChange() {
     const hash = window.location.hash.replace("#", "").trim();
     const validViews = ["profile", "jobs", "resume", "tracker", "subscription", "login", "signup"];
-    if (validViews.includes(hash)) {
-      navigateTo(hash, false);
+    if (!validViews.includes(hash)) {
+      return;
     }
+    if (hash === state.currentView) {
+      if ((hash !== "login" && hash !== "signup") || state.authMode === hash) {
+        return;
+      }
+    }
+    navigateTo(hash, false);
   }
 
   window.navigateTo = function (viewId, updateHash = true) {
@@ -581,9 +635,19 @@
     const appShell = document.querySelector(".app-shell");
     const demoBanner = document.getElementById("demoBanner");
 
+    if (!state.isAuthenticated && viewId !== "login" && viewId !== "signup") {
+      if (viewId === "subscription") {
+        state.lastWorkspaceView = "subscription";
+      } else {
+        state.lastWorkspaceView = "profile";
+      }
+      navigateTo("login", true);
+      return;
+    }
+
     if (viewId === "login" || viewId === "signup") {
       if (state.isAuthenticated) {
-        navigateTo(state.lastWorkspaceView || "profile", true);
+        navigateTo("profile", true);
         return;
       }
 
@@ -823,9 +887,9 @@
       sidebarSub.textContent = "Complete your profile";
       sidebarAvatar.textContent = "ST";
     } else {
-      sidebarName.textContent = "Guest User";
-      sidebarSub.textContent = "Sign in to sync data";
-      sidebarAvatar.textContent = "GU";
+      sidebarName.textContent = "Student User";
+      sidebarSub.textContent = "Sign in to continue";
+      sidebarAvatar.textContent = "ST";
     }
 
     computeProfileStrength();
@@ -1612,7 +1676,7 @@
   };
 
   function getCurrentUserCacheKeyPart() {
-    if (!state.isAuthenticated || !state.profile) return "guest";
+    if (!state.isAuthenticated || !state.profile) return "unauthenticated";
     return state.profile.authUserId || state.profile.id || "authenticated";
   }
 
@@ -2483,10 +2547,10 @@ Generated via TaskPilot - AI Job Application Assistant for Students
         btn.disabled = true;
         btn.className = "pricing-btn btn-outline";
       } else if (planKey === currentPlan && !state.isAuthenticated) {
-        card.classList.add("current");
+        card.classList.remove("current");
         if (currentBadge) currentBadge.style.display = "none";
-        btn.disabled = false;
-        btn.textContent = "Sign In to Manage Plan";
+        btn.disabled = true;
+        btn.textContent = "Sign In Required";
         btn.className = "pricing-btn btn-outline";
       } else {
         card.classList.remove("current");
@@ -2516,7 +2580,7 @@ Generated via TaskPilot - AI Job Application Assistant for Students
     if (topbarPill) {
       topbarPill.textContent = state.isAuthenticated
         ? `Plan: ${currentPlan.toUpperCase()}`
-        : "Plan: Guest";
+        : "Sign In Required";
     }
   }
 
