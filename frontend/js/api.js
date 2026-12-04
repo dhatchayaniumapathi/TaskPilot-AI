@@ -111,6 +111,8 @@
       return request(`/api/jobs${queryStr ? `?${queryStr}` : ""}`, { auth: false });
     },
     getJob: (jobId) => request(`/api/jobs/${encodeURIComponent(jobId)}`, { auth: false }),
+    aiMatchJob: (jobId) =>
+      request(`/api/jobs/${encodeURIComponent(jobId)}/ai-match`, { method: "POST", body: {} }),
 
     // Profile & Resume
     getProfile: () => request("/api/profile"),

@@ -59,7 +59,11 @@
       search: ""
     },
     selectedJobForResumeId: null,
-    pendingPlanToActivate: null
+    pendingPlanToActivate: null,
+    aiMatchCache: {},
+    aiMatchErrors: {},
+    aiMatchLoadingJobId: null,
+    activeDetailJobId: null
   };
 
   // ============================================================================
@@ -139,6 +143,7 @@
 
       state.isAuthenticated = true;
       state.profile = prof;
+      clearAiMatchCache();
       state.savedJobIds = Array.isArray(savedRes && savedRes.savedJobs)
         ? savedRes.savedJobs.map((item) => item.jobId)
         : [];
@@ -178,6 +183,7 @@
   function resetAuthenticatedState() {
     state.isAuthenticated = false;
     state.profile = createEmptyProfile();
+    clearAiMatchCache();
     state.savedJobIds = [];
     state.applications = [];
     state.subscription = {
@@ -707,6 +713,7 @@
         gradYear: latestProfile.gradYear ? String(latestProfile.gradYear) : "",
         projects: existingProjects
       };
+      clearAiMatchCache();
       syncProfileUI();
       renderJobs();
       renderResumeGenerator();
@@ -767,6 +774,7 @@
         gradYear: res.profile.gradYear ? String(res.profile.gradYear) : "",
         projects: existingProjects
       };
+      clearAiMatchCache();
       syncProfileUI();
       renderJobs();
       populateResumeJobDropdown();
@@ -1038,6 +1046,7 @@
     try {
       await API.deleteProject(projectId);
       state.profile.projects = state.profile.projects.filter((p) => p.id !== projectId);
+      clearAiMatchCache();
       renderProjectsList();
       computeProfileStrength();
       renderResumeGenerator();
@@ -1080,6 +1089,7 @@
         showToast("New project added to profile", "success");
       }
 
+      clearAiMatchCache();
       renderProjectsList();
       computeProfileStrength();
       renderResumeGenerator();
@@ -1601,10 +1611,211 @@
     }
   };
 
+  function getCurrentUserCacheKeyPart() {
+    if (!state.isAuthenticated || !state.profile) return "guest";
+    return state.profile.authUserId || state.profile.id || "authenticated";
+  }
+
+  function getAiMatchCacheKey(jobId) {
+    return `${getCurrentUserCacheKeyPart()}:${jobId}`;
+  }
+
+  function clearAiMatchCache() {
+    state.aiMatchCache = {};
+    state.aiMatchErrors = {};
+    state.aiMatchLoadingJobId = null;
+  }
+
+  function formatAiEligibilityLabel(status) {
+    if (status === "eligible") return "Eligible";
+    if (status === "ineligible") return "Not Eligible";
+    return "Eligibility Unknown";
+  }
+
+  function renderAiMatchListItems(items, emptyText) {
+    if (!Array.isArray(items) || items.length === 0) {
+      return `<li>${escapeHTML(emptyText)}</li>`;
+    }
+    return items.map((item) => `<li>${escapeHTML(item)}</li>`).join("");
+  }
+
+  function renderAiMatchResultHTML(result) {
+    const percentage = Math.max(0, Math.min(100, Math.round(Number(result.matchPercentage) || 0)));
+    const levelClass = percentage >= 70 ? "match-high" : percentage >= 45 ? "match-medium" : "match-low";
+    const isGemini = result.source === "gemini";
+    const sourceBadgeClass = isGemini ? "source-gemini" : "source-fallback";
+    const sourceLabel = isGemini
+      ? `Gemini AI${result.model ? ` (${result.model})` : ""}`
+      : "Fallback Rule Matcher";
+    const eligStatus = ["eligible", "ineligible", "unknown"].includes(result.eligibilityStatus)
+      ? result.eligibilityStatus
+      : "unknown";
+
+    const matchedTags = Array.isArray(result.matchedSkills) && result.matchedSkills.length > 0
+      ? result.matchedSkills.map((s) => `<span class="skill-match-tag skill-matched">${escapeHTML(s)}</span>`).join("")
+      : `<span class="ai-match-text">None matched yet</span>`;
+
+    const missingTags = Array.isArray(result.missingSkills) && result.missingSkills.length > 0
+      ? result.missingSkills.map((s) => `<span class="skill-match-tag skill-missing">${escapeHTML(s)}</span>`).join("")
+      : `<span class="ai-match-text">No missing required skills identified</span>`;
+
+    return `
+      <div class="ai-match-card">
+        <div class="ai-match-top">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-weight:800; color:var(--navy-900); font-size:0.88rem;">AI Match: ${percentage}%</span>
+            <span class="match-score-pill ${levelClass}">${percentage}% MATCH</span>
+          </div>
+          <div class="ai-match-badges">
+            <span class="ai-source-badge ${sourceBadgeClass}">${escapeHTML(sourceLabel)}</span>
+            <span class="ai-eligibility-pill ${eligStatus}">${escapeHTML(formatAiEligibilityLabel(eligStatus))}</span>
+          </div>
+        </div>
+
+        <div class="match-bar-track" style="margin:0;">
+          <div class="match-bar-fill ${levelClass}" style="width:${percentage}%;"></div>
+        </div>
+
+        <div>
+          <div class="ai-match-block-title">Eligibility Assessment</div>
+          <div class="ai-match-text">${escapeHTML(result.eligibilityExplanation || "Eligibility details unavailable.")}</div>
+        </div>
+
+        <div>
+          <div class="ai-match-block-title">Project Relevance</div>
+          <div class="ai-match-text">${escapeHTML(result.projectRelevance || "No project relevance summary provided.")}</div>
+        </div>
+
+        <div class="ai-match-grid">
+          <div>
+            <div class="ai-match-block-title">Matched Skills</div>
+            <div class="skills-pill-group">${matchedTags}</div>
+          </div>
+          <div>
+            <div class="ai-match-block-title">Missing Skills</div>
+            <div class="skills-pill-group">${missingTags}</div>
+          </div>
+        </div>
+
+        <div class="ai-match-grid">
+          <div>
+            <div class="ai-match-block-title">Strengths</div>
+            <ul class="ai-match-list">${renderAiMatchListItems(result.strengths, "No key strengths highlighted yet.")}</ul>
+          </div>
+          <div>
+            <div class="ai-match-block-title">Improvement Suggestions</div>
+            <ul class="ai-match-list">${renderAiMatchListItems(result.improvementSuggestions, "Add more skills or project details for tailored advice.")}</ul>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAiMatchSection(jobId) {
+    const container = document.getElementById("detailModalAiMatchSection");
+    const btn = document.getElementById("analyzeMatchAiBtn");
+    if (!container || !btn) return;
+
+    const cacheKey = getAiMatchCacheKey(jobId);
+    const isLoading = state.aiMatchLoadingJobId === jobId;
+    const anyLoading = Boolean(state.aiMatchLoadingJobId);
+    const cachedResult = state.isAuthenticated ? state.aiMatchCache[cacheKey] : null;
+    const errorMsg = state.isAuthenticated ? state.aiMatchErrors[cacheKey] : null;
+
+    btn.disabled = anyLoading;
+    if (isLoading) {
+      btn.textContent = "Analyzing...";
+    } else if (errorMsg) {
+      btn.textContent = "Retry AI Analysis";
+    } else {
+      btn.textContent = "Analyze Match with AI";
+    }
+
+    if (isLoading) {
+      container.innerHTML = `
+        <div class="ai-match-loading" role="status" aria-live="polite">
+          <span class="ai-spinner" aria-hidden="true"></span>
+          <span>Analyzing your skills, projects, and eligibility against this role...</span>
+        </div>
+      `;
+      return;
+    }
+
+    if (errorMsg) {
+      container.innerHTML = `
+        <div class="ai-match-error" role="alert">
+          ${escapeHTML(errorMsg)}
+        </div>
+      `;
+      return;
+    }
+
+    if (cachedResult) {
+      container.innerHTML = renderAiMatchResultHTML(cachedResult);
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="ai-match-text" style="margin-top:8px; color:var(--text-muted);">
+        Click "Analyze Match with AI" to compare your saved skills, projects, and graduation year with this job's requirements.
+      </div>
+    `;
+  }
+
+  async function triggerAiJobMatch(jobId) {
+    if (!state.isAuthenticated) {
+      closeModal("jobDetailModal");
+      requireAuthenticatedAction("Please sign in to run AI job match analysis.");
+      return;
+    }
+
+    if (state.aiMatchLoadingJobId) {
+      return;
+    }
+
+    const cacheKey = getAiMatchCacheKey(jobId);
+    if (state.aiMatchCache[cacheKey]) {
+      renderAiMatchSection(jobId);
+      return;
+    }
+
+    state.aiMatchLoadingJobId = jobId;
+    delete state.aiMatchErrors[cacheKey];
+    const modal = document.getElementById("jobDetailModal");
+    if (state.activeDetailJobId === jobId && modal && modal.classList.contains("open")) {
+      renderAiMatchSection(jobId);
+    }
+
+    try {
+      const res = await API.aiMatchJob(jobId);
+      const matchData = res && res.match ? res.match : null;
+      if (!matchData) {
+        throw new Error("Invalid AI match response from server.");
+      }
+      if (state.isAuthenticated && getAiMatchCacheKey(jobId) === cacheKey) {
+        state.aiMatchCache[cacheKey] = matchData;
+      }
+    } catch (err) {
+      if (state.isAuthenticated && getAiMatchCacheKey(jobId) === cacheKey) {
+        state.aiMatchErrors[cacheKey] =
+          (err && err.message) || "Failed to analyze job match right now. Please try again.";
+      }
+    } finally {
+      if (state.aiMatchLoadingJobId === jobId) {
+        state.aiMatchLoadingJobId = null;
+      }
+      const activeModal = document.getElementById("jobDetailModal");
+      if (state.activeDetailJobId === jobId && activeModal && activeModal.classList.contains("open")) {
+        renderAiMatchSection(jobId);
+      }
+    }
+  }
+
   // Job Detail Modal
   window.openJobDetailModal = function (jobId) {
     const job = (state.jobs || []).find((j) => j.id === jobId);
     if (!job) return;
+    state.activeDetailJobId = job.id;
 
     const modal = document.getElementById("jobDetailModal");
     const logoEl = document.getElementById("detailModalLogo");
@@ -1655,7 +1866,20 @@
       </div>
       <p style="font-size: 0.78rem; color: var(--navy-800); margin-bottom: 6px;">${escapeHTML(match.suitabilityVerdict)}</p>
       <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHTML(match.yearVerdict)}</div>
+      <div class="ai-match-divider">
+        <div class="ai-match-toolbar">
+          <span class="ai-match-toolbar-title">AI Career Match Analysis</span>
+          <button type="button" class="btn btn-primary btn-sm" id="analyzeMatchAiBtn">Analyze Match with AI</button>
+        </div>
+        <div id="detailModalAiMatchSection"></div>
+      </div>
     `;
+
+    const analyzeAiBtn = document.getElementById("analyzeMatchAiBtn");
+    if (analyzeAiBtn) {
+      analyzeAiBtn.onclick = () => triggerAiJobMatch(job.id);
+    }
+    renderAiMatchSection(job.id);
 
     const customizeBtn = document.getElementById("detailModalCustomizeBtn");
     const trackBtn = document.getElementById("detailModalTrackBtn");

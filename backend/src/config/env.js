@@ -31,7 +31,9 @@ const env = {
   dbConnectionTimeoutMs: parsePositiveInt(process.env.DB_CONNECTION_TIMEOUT_MS, 15000),
   supabaseUrl: (process.env.SUPABASE_URL || "").trim(),
   supabaseAnonKey: (process.env.SUPABASE_ANON_KEY || "").trim(),
-  supabaseServiceRoleKey: (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim()
+  supabaseServiceRoleKey: (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim(),
+  geminiApiKey: (process.env.GEMINI_API_KEY || "").trim(),
+  geminiModel: (process.env.GEMINI_MODEL || "").trim() || "gemini-3.5-flash-lite"
 };
 
 module.exports = env;

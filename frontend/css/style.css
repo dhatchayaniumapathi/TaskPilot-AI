@@ -2042,3 +2042,177 @@ html, body {
     gap: 8px;
   }
 }
+
+
+/* ==========================================================================
+   Phase 6.4: AI Job Match Analysis Panel (Job Detail Modal)
+   ========================================================================== */
+.ai-match-divider {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+}
+
+.ai-match-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ai-match-toolbar-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--navy-900);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-match-loading {
+  margin-top: 12px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px dashed var(--teal-400);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--navy-700);
+}
+
+.ai-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--teal-100);
+  border-top-color: var(--teal-600);
+  border-radius: 50%;
+  animation: aiSpin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes aiSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ai-match-error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: var(--radius-md);
+  color: #be123c;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.ai-match-card {
+  margin-top: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-match-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ai-match-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ai-source-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ai-source-badge.source-gemini {
+  background: var(--teal-50);
+  color: var(--teal-700);
+  border: 1px solid var(--teal-100);
+}
+
+.ai-source-badge.source-fallback {
+  background: var(--bg-subtle);
+  color: var(--navy-700);
+  border: 1px solid var(--border-light);
+}
+
+.ai-eligibility-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  text-transform: capitalize;
+}
+
+.ai-eligibility-pill.eligible {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.ai-eligibility-pill.ineligible {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.ai-eligibility-pill.unknown {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.ai-match-block-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--navy-900);
+  margin-bottom: 4px;
+}
+
+.ai-match-text {
+  font-size: 0.78rem;
+  color: var(--navy-700);
+  line-height: 1.48;
+}
+
+.ai-match-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ai-match-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.77rem;
+  color: var(--navy-700);
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .ai-match-grid {
+    grid-template-columns: 1fr;
+  }
+}
