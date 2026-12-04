@@ -557,6 +557,20 @@
     }
   }
 
+  function clearAuthFormInputs() {
+    const ids = [
+      "authFullNameInput",
+      "authEducationInput",
+      "authGradYearInput",
+      "authEmailInput",
+      "authPasswordInput"
+    ];
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+  }
+
   async function handleLogout() {
     const logoutBtn = document.getElementById("logoutBtn");
     setButtonLoading(logoutBtn, true, "Logging out...");
@@ -568,6 +582,8 @@
       API.clearAccessToken();
       resetAuthenticatedState();
       state.lastWorkspaceView = "profile";
+      clearAuthFormInputs();
+      resetAuthPasswordVisibility();
       setButtonLoading(logoutBtn, false);
       syncAuthUI();
       syncProfileUI();
@@ -896,38 +912,59 @@
   }
 
   function computeProfileStrength() {
-    const p = state.profile;
+    const p = state.profile || {};
+    const hasText = (val) => typeof val === "string" && val.trim().length > 0;
+    const skills = Array.isArray(p.skills)
+      ? p.skills.filter((s) => typeof s === "string" && s.trim().length > 0)
+      : [];
+    const projects = Array.isArray(p.projects) ? p.projects : [];
+
     let score = 0;
     const tips = [];
 
-    if (p.fullName) score += 15;
+    if (hasText(p.fullName)) score += 5;
     else tips.push("Add full name");
 
-    if (p.email && p.email.includes("@")) score += 15;
+    if (hasText(p.email) && p.email.includes("@")) score += 5;
     else tips.push("Sign in with verified email");
 
-    if (p.education && p.gradYear) score += 20;
-    else tips.push("Add degree & graduation year");
+    if (hasText(p.phone)) score += 5;
+    else tips.push("Add phone number");
 
-    if (p.skills && p.skills.length >= 3) {
+    if (hasText(p.education)) score += 10;
+    else tips.push("Add degree / major");
+
+    if (p.gradYear !== null && p.gradYear !== undefined && String(p.gradYear).trim() !== "") {
+      score += 10;
+    } else {
+      tips.push("Select graduation year");
+    }
+
+    if (hasText(p.college)) score += 5;
+    else tips.push("Add college / university");
+
+    if (hasText(p.cgpa)) score += 5;
+    else tips.push("Add CGPA / percentage");
+
+    if (skills.length >= 3) {
       score += 25;
-    } else if (p.skills && p.skills.length > 0) {
-      score += 15;
+    } else if (skills.length > 0) {
+      score += 12;
       tips.push("Add at least 3 skills");
     } else {
       tips.push("Add core technical skills");
     }
 
-    if (p.projects && p.projects.length >= 1) {
+    if (projects.length >= 1) {
       score += 15;
     } else {
       tips.push("Add at least 1 student project");
     }
 
-    if (p.resume) {
-      score += 10;
+    if (p.resume && hasText(p.resume.fileName)) {
+      score += 15;
     } else {
-      tips.push("Upload resume file");
+      tips.push("Upload PDF resume");
     }
 
     const scoreText = document.getElementById("profileScoreText");
@@ -947,9 +984,12 @@
     }
 
     if (tipsEl) {
-      if (score >= 90) {
+      if (score === 100) {
         tipsEl.textContent = "Your profile is fully complete and optimized for intelligent job matching!";
         tipsEl.style.color = "var(--teal-700)";
+      } else if (score === 0) {
+        tipsEl.textContent = "Complete your academic details, skills, projects, and resume to build your profile strength.";
+        tipsEl.style.color = "var(--text-muted)";
       } else {
         tipsEl.textContent = `To boost matching accuracy: ${tips.join(", ")}.`;
         tipsEl.style.color = "var(--text-muted)";
